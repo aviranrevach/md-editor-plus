@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Zed companion** — `md-editor-plus-zed` opens the block editor in its own window for any Markdown file, so Zed users can use it too (Zed extensions cannot host a custom editor yet). It runs a local host on `127.0.0.1`, autosaves to the file with its line endings and final newline kept, and follows edits made in Zed. Bind it to a key with a Zed task: see [docs/zed.md](docs/zed.md).
+
+### Developer
+
+- The VS Code host is split from the editor logic. The message protocol now lives in `src/host/` behind a `HostAdapter` interface; the VS Code provider is an adapter over it. No change for VS Code users.
+
 ## [0.9.4] - 2026-11-15
 
 ### Added

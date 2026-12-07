@@ -18,7 +18,8 @@
     "url": "https://github.com/aviranrevach/md-editor-plus/issues"
   },
   "engines": {
-    "vscode": "^1.74.0"
+    "vscode": "^1.74.0",
+    "node": ">=18"
   },
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -48,6 +49,9 @@
   ],
   "activationEvents": [],
   "main": "./dist/extension.js",
+  "bin": {
+    "md-editor-plus-zed": "bin/md-editor-plus-zed.js"
+  },
   "contributes": {
     "customEditors": [
       {

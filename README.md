@@ -379,6 +379,17 @@ YAML (`---`) and TOML (`+++`) frontmatter is **detected automatically** and hidd
 
 ---
 
+## Using it in Zed
+
+Zed extensions cannot embed an editor tab yet, so there is a companion that opens MD Editor Plus
+in its own window, launched from Zed with a key (default `alt-m`). It is the same editor and
+Markdown round trip, and edits autosave to the file. See [docs/zed.md](docs/zed.md) for setup.
+
+```sh
+npm install && npm run compile && npm link
+md-editor-plus-zed open notes.md
+```
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |

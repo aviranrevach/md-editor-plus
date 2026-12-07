@@ -36,3 +36,5 @@ media/claude-icon.svg
 media/demo.*
 media/*.webm
 media/*.mov
+bin/**
+dist/companion/**
