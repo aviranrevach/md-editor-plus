@@ -206,8 +206,8 @@ speaks the Language Server Protocol on stdin and stdout and logs to stderr.
 
 - **Registry.** The extension ID is `md-editor-plus-lsp`, which follows the registry rule for
   language-server-only extensions (no `zed` or `extension` in the ID, a `-lsp` suffix). It is
-  not published to the Zed registry yet. It uses extension API 0.8.0, which is not on crates.io
-  yet, so `Cargo.toml` pins the `zed_extension_api` crate to a commit of the Zed repository.
+  not published to the Zed registry yet. It uses extension API 0.7.0, the newest release of the
+  `zed_extension_api` crate on crates.io, which current Zed still loads.
 - **Both modes at once.** Do not run the task on a file while the same file is open in the
   extension window. The task window reads the disk and would show an older text than Zed's buffer.
 - **Many Zed windows.** Zed runs one language server per project window, and each one has its own
