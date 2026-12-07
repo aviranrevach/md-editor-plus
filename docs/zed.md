@@ -34,7 +34,7 @@ There are two ways to use it. They share the same host and you can use both:
 ## Install
 
 ```sh
-git clone https://github.com/aviranrevach/md-editor-plus.git
+git clone https://github.com/mxrlkimi/md-editor-plus.git
 cd md-editor-plus
 npm install
 npm run compile      # builds dist/webview.js and the host
