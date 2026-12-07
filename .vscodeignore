@@ -38,3 +38,4 @@ media/*.webm
 media/*.mov
 bin/**
 dist/companion/**
+zed-extension/**

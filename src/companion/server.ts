@@ -8,6 +8,7 @@ import type { DiffBase } from '../diffBase';
 import { makeNonce, renderEditorHtml, escapeHtml } from '../host/editorHtml';
 import { DocumentSession } from '../host/session';
 import { CompanionDocument } from './document';
+import type { SessionDocument } from './sessionDocument';
 import { CompanionHost, type CompanionContext } from './host';
 import { SettingsStore } from './settingsStore';
 import { isInside, urlPathToFs } from './paths';
@@ -26,7 +27,9 @@ const MIME: Record<string, string> = {
 
 interface Session {
   id: string;
-  doc: CompanionDocument;
+  doc: SessionDocument;
+  /** False when the document belongs to someone else (the language server) and must outlive the page. */
+  ownsDoc: boolean;
   host: CompanionHost;
   core: DocumentSession;
   stream: http.ServerResponse | null;
@@ -47,6 +50,8 @@ export interface ServerOptions {
   /** Called when the server has been idle with no windows. */
   onIdle?: () => void;
   idleExitMs?: number;
+  /** A live document for a file (a Zed buffer), if there is one; otherwise the file on disk is used. */
+  lookupDocument?: (file: string) => SessionDocument | undefined;
 }
 
 export interface RunningServer {
@@ -138,12 +143,13 @@ export async function startServer(opts: ServerOptions, listenPort = 0): Promise<
     s.core.dispose();          // flushes an unsaved edit
     s.host.dispose();
     try { s.stream?.end(); } catch { /* already closed */ }
-    releaseDocument(s.doc);
+    if (s.ownsDoc) releaseDocument(s.doc as CompanionDocument);
     armIdle();
   };
 
   const createSession = (file: string): Session => {
-    const doc = openDocument(file);
+    const live = opts.lookupDocument?.(file);
+    const doc: SessionDocument = live ?? openDocument(file);
     const host = new CompanionHost(doc, ctx());
     const core = new DocumentSession(host);
     const onChange = (): void => core.documentChanged();
@@ -151,7 +157,7 @@ export async function startServer(opts: ServerOptions, listenPort = 0): Promise<
     doc.on('change', onChange);
     doc.on('saved', onSaved);
     const s: Session = {
-      id: randomUUID(), doc, host, core, stream: null, everConnected: false, dropTimer: null,
+      id: randomUUID(), doc, ownsDoc: !live, host, core, stream: null, everConnected: false, dropTimer: null,
       detach: () => { doc.off('change', onChange); doc.off('saved', onSaved); },
     };
     s.dropTimer = setTimeout(() => { if (!s.everConnected) endSession(s); }, SESSION_GRACE_MS);

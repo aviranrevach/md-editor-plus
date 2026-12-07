@@ -383,7 +383,8 @@ YAML (`---`) and TOML (`+++`) frontmatter is **detected automatically** and hidd
 
 Zed extensions cannot embed an editor tab yet, so there is a companion that opens MD Editor Plus
 in its own window, launched from Zed with a key (default `alt-m`). It is the same editor and
-Markdown round trip, and edits autosave to the file. See [docs/zed.md](docs/zed.md) for setup.
+Markdown round trip, and edits autosave to the file. An optional Zed extension (`zed-extension/`)
+adds a code action that opens the editor on the live, unsaved Zed buffer. See [docs/zed.md](docs/zed.md) for setup.
 
 ```sh
 npm install && npm run compile && npm link

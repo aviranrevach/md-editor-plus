@@ -14,6 +14,15 @@ Zed  ──alt-m──▶  md-editor-plus-zed open $ZED_FILE  ──▶  local h
 It is the same editor UI and Markdown round trip as the VS Code extension. Only the host
 differs: a small Node server in `src/companion/` replaces the VS Code custom editor.
 
+There are two ways to use it. They share the same host and you can use both:
+
+| | Task and key (setup below) | Zed extension (see "Zed extension") |
+|---|---|---|
+| Open the editor | `alt-m` runs a Zed task | Code action "Open in MD Editor Plus" |
+| What the editor shows | The file on disk. Zed saves first. | The live Zed buffer, saved or not. |
+| Edits in the editor | Autosave to the file | Go into the Zed buffer. You save in Zed. |
+| Needs | `md-editor-plus-zed` on the PATH | The same, plus the extension |
+
 ## Requirements
 
 - Node.js 18 or newer.
@@ -132,11 +141,77 @@ The host listens on `127.0.0.1` only, on a random port, and every URL carries a 
 address (this blocks DNS rebinding and other sites). The lock file that holds the token is
 created with mode `0600`. Pages load with a strict Content-Security-Policy.
 
-## Roadmap
+## Zed extension (live buffer sync)
 
-Phase 2 is a Zed extension that ships this host as a Markdown language server. That gives
-live sync with the unsaved Zed buffer (no save needed) and a code action to open the editor.
-It is not part of this phase.
+The extension in `zed-extension/` starts the same host as a Markdown language server. Zed then
+shares its **unsaved buffer** with the editor window, so you do not need to save first.
+
+```
+Zed buffer  ◀──── workspace/applyEdit (small text edits) ────  editor window
+    │
+    └──── textDocument/didChange (full text) ────────────────▶  editor window
+```
+
+- **Open.** Put the cursor in a Markdown file and open the code actions menu
+  (`editor: toggle code actions`, default `cmd-.` or `ctrl-.`). Choose **Open in MD Editor
+  Plus**. The server sends `window/showDocument` with `external: true`, so Zed opens the editor
+  page with your system handler, normally your default browser.
+- **Zed to the editor.** Every change in the Zed buffer reaches the window a moment later. If you
+  have edits in the window that Zed has not seen yet, the editor shows its usual conflict banner.
+- **Editor to Zed.** Edits in the window go to Zed as `workspace/applyEdit` with a few small
+  text edits, never a whole-document replace. Zed keeps your cursor, selections and undo history.
+  One undo in Zed reverts one editor change.
+- **Saving.** The Zed buffer is the source of truth. The server never writes the file while Zed has
+  it open. Save in Zed as usual. The window says "Saved" when its edit reached the Zed buffer.
+- **Closing the buffer.** If you close the file in Zed, the window follows the file on disk from
+  then on and autosaves to it, as in the task mode.
+
+### Install
+
+1. Install the host, as in "Install" above (`npm install`, `npm run compile`, `npm link`).
+2. Install Rust with [rustup](https://www.rust-lang.org/tools/install). Zed builds the extension
+   itself and adds the `wasm32-wasip2` target.
+3. In Zed, run `zed: install dev extension` and pick the `zed-extension/` folder of this repository.
+   The first build downloads the Zed extension API and takes a few minutes. Watch `zed: open log`
+   if it fails.
+4. Open a Markdown file. The language server **MD Editor Plus** starts with it. Zed lists it under
+   the language server menu in the status bar.
+
+The extension does not bundle the host. It looks for it in this order:
+
+1. `lsp.md-editor-plus-lsp.binary.path` (and `arguments`, default `["--lsp"]`) in your Zed settings.
+2. `lsp.md-editor-plus-lsp.settings.host_path`, the full path to `bin/md-editor-plus-zed.js`.
+   Zed runs it with its own Node.js.
+3. `md-editor-plus-zed` on the PATH, run with Zed's own Node.js.
+
+```json
+{
+  "lsp": {
+    "md-editor-plus-lsp": {
+      "settings": { "host_path": "/home/you/src/md-editor-plus/bin/md-editor-plus-zed.js" },
+      "initialization_options": { "openMode": "showDocument" }
+    }
+  }
+}
+```
+
+`openMode` is `"showDocument"` (default: Zed opens the page) or `"appWindow"` (the host opens
+the Chromium `--app` window itself, as the task does). The host also uses the app window when
+your Zed does not offer `window/showDocument`.
+
+To run the server on its own, for example to read its output: `md-editor-plus-zed --lsp`. It
+speaks the Language Server Protocol on stdin and stdout and logs to stderr.
+
+### Notes
+
+- **Registry.** The extension ID is `md-editor-plus-lsp`, which follows the registry rule for
+  language-server-only extensions (no `zed` or `extension` in the ID, a `-lsp` suffix). It is
+  not published to the Zed registry yet. It uses extension API 0.8.0, which is not on crates.io
+  yet, so `Cargo.toml` pins the `zed_extension_api` crate to a commit of the Zed repository.
+- **Both modes at once.** Do not run the task on a file while the same file is open in the
+  extension window. The task window reads the disk and would show an older text than Zed's buffer.
+- **Many Zed windows.** Zed runs one language server per project window, and each one has its own
+  host and page URL.
 
 ## Architecture
 
@@ -153,4 +228,10 @@ src/companion/            standalone host
   document.ts             buffer, atomic save, file watcher
   shim.ts                 defines acquireVsCodeApi() so the webview bundle runs unchanged
   launcher.ts, cli.ts     `md-editor-plus-zed`
+  sessionDocument.ts      what a page needs from its document (a file or a Zed buffer)
+  lspServer.ts            language server: sync, code action, showDocument, applyEdit
+  lspDocument.ts          a document that follows the Zed buffer
+  lspProtocol.ts          JSON-RPC framing over stdio
+  textDiff.ts             old text and new text to minimal LSP text edits
+zed-extension/            Rust WASM Zed extension: starts `md-editor-plus-zed --lsp`
 ```

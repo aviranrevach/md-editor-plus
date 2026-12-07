@@ -1,0 +1,14 @@
+id = "md-editor-plus-lsp"
+name = "MD Editor Plus"
+version = "0.1.0"
+schema_version = 1
+authors = ["Aviran Revach <aviran@atera.com>"]
+description = "Open the MD Editor Plus block editor for the current Markdown file, with live sync to the unsaved Zed buffer."
+repository = "https://github.com/aviranrevach/md-editor-plus"
+
+[language_servers.md-editor-plus-lsp]
+name = "MD Editor Plus"
+languages = ["Markdown"]
+
+[language_servers.md-editor-plus-lsp.language_ids]
+"Markdown" = "markdown"

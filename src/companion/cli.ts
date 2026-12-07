@@ -4,6 +4,8 @@ import * as path from 'path';
 import { isMarkdownPath } from '../openPath';
 import { startServer } from './server';
 import { configDir, lockFilePath } from './paths';
+import { LspServer } from './lspServer';
+import { encodeMessage, MessageReader } from './lspProtocol';
 import { openWindow, pingServer, readLock, removeLock, spawnServer, writeLock } from './launcher';
 
 const HELP = `md-editor-plus-zed: open the MD Editor Plus block editor for a Markdown file, from Zed.
@@ -12,6 +14,8 @@ Usage
   md-editor-plus-zed open <file.md> [--print-url]   open the editor window (starts the host if needed)
   md-editor-plus-zed serve                          run the host in the foreground
   md-editor-plus-zed stop                           stop the running host
+  md-editor-plus-zed --lsp                          run as a Markdown language server on stdio
+                                                    (the Zed extension starts this for you)
   md-editor-plus-zed --help | --version
 
 Environment
@@ -70,6 +74,29 @@ async function cmdOpen(args: string[]): Promise<void> {
   await openWindow(url);
 }
 
+/**
+ * Language server mode for the Zed extension. stdout carries the protocol, so nothing else
+ * may write to it. The Zed buffer is the source of truth; no file is written from here.
+ */
+async function cmdLsp(): Promise<void> {
+  const server = new LspServer({
+    send: (message) => { process.stdout.write(encodeMessage(message)); },
+    distDir,
+    settingsFile: path.join(configDir(), 'settings.json'),
+    editorCommand: process.env.MD_EDITOR_PLUS_EDITOR || 'zed',
+    openWindow: async (url) => { await openWindow(url); },
+    exit: (code) => process.exit(code),
+  });
+  const reader = new MessageReader(
+    (message) => server.handleMessage(message),
+    (err) => process.stderr.write(`md-editor-plus-zed: bad LSP message: ${err.message}\n`),
+  );
+  process.stdin.on('data', (chunk: Buffer) => reader.push(chunk));
+  // Zed closed the pipe: shut down without waiting for `exit`.
+  process.stdin.on('end', () => { void server.dispose().then(() => process.exit(0)); });
+  process.stdin.resume();
+}
+
 async function cmdStop(): Promise<void> {
   const lock = readLock();
   if (!lock) { process.stdout.write('not running\n'); return; }
@@ -83,6 +110,7 @@ async function main(): Promise<void> {
     case 'open': return cmdOpen(rest);
     case 'serve': return cmdServe(rest.includes('--background'));
     case 'stop': return cmdStop();
+    case '--lsp': case 'lsp': return cmdLsp();
     case '--version': case '-v':
       process.stdout.write(`${(JSON.parse(fs.readFileSync(path.resolve(distDir, '..', 'package.json'), 'utf8')) as { version: string }).version}\n`);
       return;

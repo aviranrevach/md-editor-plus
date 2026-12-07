@@ -1,0 +1,16 @@
+[package]
+name = "md-editor-plus-lsp"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+# Extension API 0.8.0 is not on crates.io yet (the newest published release is 0.7.0), so the
+# crate comes from the Zed repository at a pinned commit. Swap this line for
+# `zed_extension_api = "0.8.0"` once Zed publishes it.
+zed_extension_api = { git = "https://github.com/zed-industries/zed", rev = "f75f0d5f5008a654213d25511ebade1ecabf090f" }

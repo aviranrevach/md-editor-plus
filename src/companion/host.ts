@@ -7,7 +7,7 @@ import { resolveDiffBase } from '../diffBase';
 import { MARKDOWN_EXTENSIONS } from '../openPath';
 import type { HostAdapter, HostFs, SaveDialogOptions } from '../host/hostAdapter';
 import type { SettingKey } from '../host/settings';
-import { CompanionDocument } from './document';
+import type { SessionDocument } from './sessionDocument';
 import { SettingsStore } from './settingsStore';
 import { findProjectRoot, fsToUrlPath, isInside } from './paths';
 import {
@@ -51,7 +51,7 @@ export class CompanionHost implements HostAdapter {
   private outbox: Array<Record<string, unknown>> = [];
   private sink: ((message: Record<string, unknown>) => void) | null = null;
 
-  constructor(readonly doc: CompanionDocument, private readonly ctx: CompanionContext) {
+  constructor(readonly doc: SessionDocument, private readonly ctx: CompanionContext) {
     this.root = findProjectRoot(doc.filePath) ?? path.dirname(doc.filePath);
     this.fs = this.makeFs();
   }
@@ -140,7 +140,7 @@ export class CompanionHost implements HostAdapter {
 
   getText(): string { return this.doc.getText(); }
   isDirty(): boolean { return this.doc.isDirty(); }
-  async applyText(markdown: string): Promise<void> { this.doc.applyText(markdown); }
+  async applyText(markdown: string): Promise<void> { await this.doc.applyText(markdown); }
   async save(): Promise<boolean> { return this.doc.save(); }
 
   // ---- settings ----
